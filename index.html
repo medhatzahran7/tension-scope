@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مقياس التوتر | TensionScope — مراية ذكية تشوف بيها نفسك وانت بتتكلم</title>
+<meta name="description" content="مراية ذكية للتمرين الذاتي: شوف نفسك وانت بتتكلم بموديلات ذكاء اصطناعي حقيقية في متصفحك — نبرة صوتك ووقفاتك وتعبيرات وشك، وملاحظات تدريبية عن أدائك انت. مش كاشف كذب ومش أداة حكم على غيرك.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;700;800&family=Noto+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <div>
+      <p class="brand-name">مقياس التوتر</p>
+      <p class="brand-sub" dir="ltr">TensionScope</p>
+    </div>
+  </div>
+  <span class="badge badge-honest">مش كاشف كذب</span>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>شوف نفسك وانت بتتكلم</h1>
+    <p class="hero-lead">مراية ذكية للتمرين الذاتي: اتكلم 15 ثانية كأنك في مقابلة شغل أو بتعرض فكرة أو بتسجّل محتوى، وموديلات ذكاء اصطناعي حقيقية هتوريك نبرة صوتك ووقفاتك وتعبيرات وشك لحظة بلحظة — عشان تدرّب أداءك انت، مش عشان تحكم على حد.</p>
+    <p class="privacy-note">
+      <strong>خصوصيتك محفوظة:</strong> الكاميرا والمايك بيشتغلوا بإذنك بس، وكل الحسابات بتحصل جوه متصفحك.
+      مفيش صوت ولا صورة بيترفعوا أو يتخزنوا أو يتبعتوا لأي جهة.
+    </p>
+  </section>
+
+  <section class="stage-card" aria-label="منطقة القياس">
+    <div class="stage" id="stage">
+      <video id="camVideo" playsinline muted hidden></video>
+      <canvas id="overlayCanvas" aria-hidden="true"></canvas>
+      <div class="stage-placeholder" id="stagePlaceholder">
+        <p class="stage-placeholder-title">لسه مفيش قياس شغال</p>
+        <p>اختار: تجربة حقيقية بالكاميرا والمايك، أو وضع تجريبي تشوف بيه الشكل من غير أي إذن.</p>
+      </div>
+      <span class="stage-tag" id="stageTag" hidden></span>
+      <div class="countdown" id="countdown" hidden>
+        <span id="countdownNum">15</span>
+        <span class="countdown-label">ثانية</span>
+      </div>
+    </div>
+    <canvas id="waveCanvas" class="wave" aria-label="موجة الصوت الحية"></canvas>
+    <p class="status-line" id="statusLine" role="status">جاهز. اختار طريقة البدء تحت.</p>
+    <div class="progress" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
+  </section>
+
+  <section class="controls" aria-label="أزرار التحكم">
+    <button type="button" class="btn btn-primary" id="btnLive">ابدأ بالكاميرا والمايك</button>
+    <button type="button" class="btn btn-ghost" id="btnDemo">وضع تجريبي بدون كاميرا</button>
+    <button type="button" class="btn btn-danger" id="btnStop" hidden>إيقاف</button>
+  </section>
+  <p class="controls-note">جلسة التمرين: اتكلم 15 ثانية كأنك في مقابلة أو عرض أو بتقدّم منتج لعميل. عرّف بنفسك، أو اشرح فكرتك، وبعدها شوف ملاحظاتك التدريبية: فين صوتك علي، وفين وقفت، ووشك كان مشدود امتى.</p>
+
+  <section class="model-panel" aria-label="موديل الوجه الحقيقي">
+    <div class="model-head">
+      <h2>موديل الوجه الحقيقي <span class="model-name" dir="ltr">MediaPipe Face Landmarker</span></h2>
+      <span class="badge badge-model">موديل ML فعلي</span>
+    </div>
+    <p class="model-desc">478 نقطة ثلاثية الأبعاد على الوش + 52 درجة تعبير (blendshapes) بتتحسب لحظيًا في متصفحك. دي أهم الدرجات الحية بقيمها الفعلية من الموديل:</p>
+    <div class="blend-grid" id="blendGrid">
+      <p class="blend-empty" id="blendEmpty">شغّل الكاميرا عشان الدرجات تظهر هنا من الموديل مباشرة.</p>
+    </div>
+    <p class="model-note">مؤشر «توتر الوجه» اللي بنعرضه مشتق بشفافية من درجات الحواجب والفك والشفايف والرمش — المعادلة معلنة في الكود وREADME. الدرجات نفسها مخرجات موديل حقيقية، وتفسيرها كتوتر اجتهاد تعليمي مش حكم.</p>
+  </section>
+
+  <section class="meters" aria-label="عدّادات القياس الصوتي">
+    <p class="meters-label">إشارات مساعدة — <strong>قياس صوتي</strong> بتحليل الموجة (DSP)، مش موديل ذكاء اصطناعي:</p>
+    <article class="meter">
+      <h2>حدة الصوت</h2>
+      <p class="meter-value"><span id="mPitch">—</span> <small>هرتز</small></p>
+      <div class="meter-bar"><div class="meter-fill" id="barPitch"></div></div>
+      <p class="meter-hint">متوسط نبرة صوتك أثناء الكلام</p>
+    </article>
+    <article class="meter">
+      <h2>تغيّر النبرة</h2>
+      <p class="meter-value"><span id="mPitchVar">—</span> <small>٪</small></p>
+      <div class="meter-bar"><div class="meter-fill" id="barPitchVar"></div></div>
+      <p class="meter-hint">قد إيه صوتك بيطلع وينزل وانت بتتكلم</p>
+    </article>
+    <article class="meter">
+      <h2>الوقفات والتردد</h2>
+      <p class="meter-value"><span id="mPauses">—</span> <small>وقفة</small></p>
+      <div class="meter-bar"><div class="meter-fill" id="barPauses"></div></div>
+      <p class="meter-hint" id="mPausesHint">سكوت أطول من ثلث ثانية بعد ما تبدأ كلام</p>
+    </article>
+    <article class="meter">
+      <h2 id="mMotionTitle">حركة الوجه</h2>
+      <p class="meter-value"><span id="mMotion">—</span> <small>٪</small></p>
+      <div class="meter-bar"><div class="meter-fill" id="barMotion"></div></div>
+      <p class="meter-hint" id="mMotionHint">حركة الرأس وملامح الوجه أثناء الجلسة</p>
+    </article>
+    <article class="meter meter-wide">
+      <h2>مؤشر التوتر الإجمالي <span class="approx">تقريبي — للعرض التعليمي بس</span></h2>
+      <p class="meter-value big"><span id="mTension">—</span> <small>من 100</small></p>
+      <div class="meter-bar meter-bar-tall"><div class="meter-fill meter-fill-tension" id="barTension"></div></div>
+      <p class="meter-hint">رقم توضيحي بيجمع الإشارات اللي فوق. مالوش دقة علمية معتمدة، ومش مقياس كذب بأي شكل.</p>
+    </article>
+  </section>
+
+  <section class="model-panel" aria-label="موديل مشاعر الصوت الحقيقي">
+    <div class="model-head">
+      <h2>موديل مشاعر الصوت الحقيقي <span class="model-name" dir="ltr">wav2vec2 Speech Emotion</span></h2>
+      <span class="badge badge-model">موديل ML فعلي</span>
+    </div>
+    <p class="model-desc">موديل تصنيف صوت بيشتغل في متصفحك عبر Transformers.js وبيطلع احتمالات 6 مشاعر: غضب، اشمئزاز، خوف، سعادة، محايد، حزن. بعد جلسة القياس، بنبعتله تسجيل صوتك من الجلسة (16kHz) وهو يرد بالتوزيع الكامل.</p>
+    <p class="model-warn"><strong>تنبيه صادق:</strong> الموديل متدرب غالبًا على كلام تمثيلي إنجليزي، فنتائجه على العربي إشارة تقريبية مش حكم على مشاعرك، وبالتأكيد مش كاشف كذب. صوتك ما بيطلعش من جهازك؛ الموديل هو اللي بيتنزّل لجهازك.</p>
+    <div class="emotion-actions">
+      <button type="button" class="btn btn-primary" id="btnVoiceModel">فعّل موديل الصوت (تنزيل حوالي 95MB مرة واحدة)</button>
+      <p class="emotion-status" id="emotionStatus" role="status">الموديل مش مفعّل. التنزيل بيحصل مرة واحدة وبيتخزّن في متصفحك.</p>
+    </div>
+    <div class="emotion-bars" id="emotionBars" hidden></div>
+  </section>
+
+  <section class="result" id="result" hidden aria-label="نتيجة الجلسة">
+    <p class="result-kicker">ملاحظاتك التدريبية من الجلسة</p>
+    <h2 class="result-verdict">غير حاسم</h2>
+    <p class="result-sub">التوتر مش كذب — ودي مرايتك انت، مش حكم على حد.</p>
+    <p id="resultSummary" class="result-summary"></p>
+    <ul class="result-facts">
+      <li>التردد والوقفات وتغيّر النبرة علامات توتر أو تفكير أو كلام بلغة تانية — مش دليل كذب.</li>
+      <li>العلم بيقول إن البشر بيفرّقوا الكذب من الحقيقة بدقة 54٪ بس، يعني أعلى من الصدفة بحاجة بسيطة.</li>
+      <li>قانون الذكاء الاصطناعي في الاتحاد الأوروبي بيمنع استنتاج مشاعر الناس بالذكاء الاصطناعي في الشغل والتعليم، إلا لأغراض طبية أو أمان.</li>
+      <li>الأداة دي مراية لتمرينك الذاتي بس: ممنوع تستخدمها للحكم على غيرك، أو في توظيف أو تحقيق أو أي قرار يخص بني آدم.</li>
+    </ul>
+    <button type="button" class="btn btn-primary" id="btnAgain">جرّب تاني</button>
+  </section>
+
+  <section class="explain">
+    <h2>ايه اللي بيحصل هنا بالظبط؟</h2>
+    <div class="explain-grid">
+      <article>
+        <h3>بنقيس إشارات حقيقية</h3>
+        <p>حدة الصوت بتتحسب من المايك بتحليل الموجة الصوتية، والوقفات بتتعد من فترات السكوت، وحركة الوجه بتتتبع بنقط شبكية على الملامح لو الكاميرا اشتغلت. أرقام حقيقية من جهازك، مش تمثيل.</p>
+      </article>
+      <article>
+        <h3>بس الإشارة مش حكم</h3>
+        <p>الفيديوهات الفيروسية بتحط رسوم وعدّادات فوق الوش وتبيعها على إنها «كشف كذب». الحقيقة إن مفيش نموذج أعلن خاصية زي دي، وقياس التوتر حاجة، ومعرفة الحقيقة حاجة تانية خالص.</p>
+      </article>
+      <article>
+        <h3>ليه مفيش عدّاد «تكرار كلام»؟</h3>
+        <p>عدّ الكلمات المكررة محتاج تحويل الكلام لنص، وخدمة التحويل في أغلب المتصفحات بتبعت الصوت لخوادم الشركة. عشان وعد الخصوصية بتاعنا، عطّلناه بدل ما نبعت صوتك بره.</p>
+      </article>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>مقياس التوتر — مراية ذكية للتمرين الذاتي، مشروع مفتوح المصدر. شوف نفسك وانت بتتكلم، ودرّب أداءك. الحكم دايمًا: غير حاسم.</p>
+  <p dir="ltr">TensionScope · MIT License · All processing happens locally in your browser.</p>
+</footer>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

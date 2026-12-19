@@ -1,0 +1,13 @@
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local test artifacts (screenshots are evidence, kept out of the repo)
+screenshots/
+
+# Never commit secrets or personal data
+.env
+*.key
+*.pem
