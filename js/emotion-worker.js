@@ -1,3 +1,4 @@
+// TensionScope — صاحب الفكرة: مدحت زهران (Medhat Zahran) — جميع الحقوق محفوظة © 2026
 // TensionScope — speech-emotion model worker.
 // Real model: onnx-community/wav2vec2-base-Speech_Emotion_Recognition-ONNX
 // (wav2vec2 base fine-tuned for 6-class speech emotion, q8 quantized,

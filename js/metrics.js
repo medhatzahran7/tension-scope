@@ -1,3 +1,4 @@
+// TensionScope — صاحب الفكرة: مدحت زهران (Medhat Zahran) — جميع الحقوق محفوظة © 2026
 // TensionScope — pure measurement helpers (no DOM, no network).
 // These functions only describe signals (pitch, pauses, motion).
 // They never decide whether a person is lying: that is not measurable here.

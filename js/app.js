@@ -1,3 +1,4 @@
+// TensionScope — صاحب الفكرة: مدحت زهران (Medhat Zahran) — جميع الحقوق محفوظة © 2026
 // TensionScope — honest Arabic tension-signal demo.
 // Real ML models, running locally in the browser:
 //  1) MediaPipe Face Landmarker (@mediapipe/tasks-vision): 478 3D landmarks

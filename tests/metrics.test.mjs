@@ -1,3 +1,4 @@
+// TensionScope — صاحب الفكرة: مدحت زهران (Medhat Zahran) — جميع الحقوق محفوظة © 2026
 // TensionScope measurement-logic tests. Run: node tests/metrics.test.mjs
 import {
   estimatePitch,
