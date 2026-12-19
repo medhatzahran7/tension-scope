@@ -21,7 +21,7 @@ import {
   KEY_BLENDSHAPES,
 } from './metrics.js';
 
-const SESSION_MS = 15000;
+// Open-ended session: runs until the user presses stop. No fixed duration.
 const $ = (id) => document.getElementById(id);
 
 const els = {
@@ -34,7 +34,8 @@ const els = {
   countdownNum: $('countdownNum'),
   wave: $('waveCanvas'),
   status: $('statusLine'),
-  progress: $('progressFill'),
+  btnCamera: $('btnCamera'),
+  btnZoom: $('btnZoom'),
   btnLive: $('btnLive'),
   btnDemo: $('btnDemo'),
   btnStop: $('btnStop'),
@@ -76,6 +77,10 @@ let faceModelState = 'idle'; // idle | loading | ready | failed
 let lastVideoTime = -1;
 let prevGray = null;
 let demoPhase = 0;
+let facing = 'user'; // 'user' = mirror mode | 'environment' = screen-analysis mode
+let audioSource = null;
+let zoomLevel = 1;
+const screenMode = () => facing === 'environment';
 
 const pauseTracker = new PauseTracker();
 let pitchSamples = [];
@@ -116,7 +121,7 @@ function resetMeters() {
   els.mTension.textContent = '—';
   [els.barPitch, els.barPitchVar, els.barPauses, els.barMotion, els.barTension]
     .forEach((b) => setBar(b, 0));
-  els.progress.style.width = '0%';
+  els.countdownNum.textContent = '00:00';
 }
 
 // ---------- blendshape panel ----------
@@ -201,7 +206,7 @@ function drawLandmarks(landmarks) {
   const r = Math.max(1.4, w / 420);
   for (const p of landmarks) {
     // Video is mirrored with CSS; flip x so points sit on the face.
-    const x = (1 - p.x) * w;
+    const x = (screenMode() ? p.x : 1 - p.x) * w;
     const y = p.y * h;
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
   }
@@ -304,7 +309,7 @@ function ensureEmotionWorker() {
         '<strong>الموديل جاهز.</strong> اعمل جلسة قياس بالكاميرا والمايك، وبعدها هنعرض توزيع المشاعر من صوتك.');
       if (lastRecording16k && lastRecording16k.length > 16000) classifyRecording();
     } else if (msg.type === 'result') {
-      renderEmotion(msg.results);
+      renderEmotion(msg.results, msg.windows);
     } else if (msg.type === 'error') {
       emotionLoading = false;
       els.btnVoiceModel.disabled = false;
@@ -320,7 +325,7 @@ function ensureEmotionWorker() {
   return emotionWorker;
 }
 
-function renderEmotion(results) {
+function renderEmotion(results, windows) {
   els.emotionBars.hidden = false;
   els.emotionBars.textContent = '';
   for (const r of results) {
@@ -345,7 +350,8 @@ function renderEmotion(results) {
     els.emotionBars.appendChild(row);
   }
   setRichText(els.emotionStatus,
-    '<strong>دي مخرجات الموديل الفعلية على صوت جلستك.</strong> توزيع احتمالات، مش حكم على مشاعرك — وافتكر إنه متدرب غالبًا على كلام تمثيلي إنجليزي.');
+    '<strong>دي مخرجات الموديل الفعلية على صوت جلستك.</strong> توزيع احتمالات، مش حكم على مشاعرك — وافتكر إنه متدرب غالبًا على كلام تمثيلي إنجليزي.' +
+    (windows && windows > 1 ? ` التحليل اتعمل على ${windows} نوافذ صوتية موزعة على التسجيل واتاخد متوسطها.` : ''));
 }
 
 function classifyRecording() {
@@ -442,8 +448,8 @@ function finishSession(completed) {
     return;
   }
 
-  const s = updateMeters(SESSION_MS);
-  els.progress.style.width = '100%';
+  const elapsedMs = performance.now() - sessionStart;
+  const s = updateMeters(elapsedMs);
   const demoNote = mode === 'demo' ? ' ودي كانت بيانات تجريبية مولّدة، مش قياس حقيقي.' : '';
   const peak = (arr) => arr.length
     ? arr.reduce((a, b) => (b.v > a.v ? b : a)) : null;
@@ -459,10 +465,14 @@ function finishSession(completed) {
   if (peakFace) {
     coaching.push(`وشك كان أشد ما يكون حوالين الثانية ${Math.max(1, Math.round(peakFace.t))}`);
   }
+  const durSec = Math.round(elapsedMs / 1000);
+  const who = screenMode() && mode === 'live' ? 'ملاحظات أسلوب التقديم اللي حلّلته' : 'ملاحظات تمرينك';
   els.resultSummary.textContent =
-    `ملاحظات تمرينك: ${coaching.join('، ')}. ` +
+    `${who} (جلسة ${durSec} ثانية): ${coaching.join('، ')}. ` +
     `تغيّر نبرتك ${Math.round(s.pitchVar * 100)}٪ ومؤشر التوتر التقريبي ${s.tension} من 100.${demoNote} ` +
-    'دي ملاحظات على أدائك انت عشان تدرّب نفسك، ومفيش فيها أي حكم على صدق أو كذب.';
+    (screenMode() && mode === 'live'
+      ? 'دي ملاحظات على أسلوب تقديم وتوتر ووقفات عشان تتعلم، ومفيش فيها أي حكم على صدق المذيع أو كذبه.'
+      : 'دي ملاحظات على أدائك انت عشان تدرّب نفسك، ومفيش فيها أي حكم على صدق أو كذب.');
   els.result.hidden = false;
   els.result.scrollIntoView({ behavior: 'smooth', block: 'start' });
   setStatus('<strong>خلصت الجلسة.</strong> النتيجة تحت — وهي دايمًا: غير حاسم.');
@@ -481,6 +491,7 @@ function stopStream() {
   if (recorderNode) { try { recorderNode.disconnect(); } catch { /* noop */ } recorderNode = null; }
   if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; }
   analyser = null;
+  audioSource = null;
   els.video.srcObject = null;
   els.video.hidden = true;
 }
@@ -488,10 +499,9 @@ function stopStream() {
 function tick(now) {
   if (!running) return;
   const elapsed = now - sessionStart;
-  const remaining = Math.max(0, SESSION_MS - elapsed);
-  els.countdownNum.textContent = String(Math.ceil(remaining / 1000));
-  els.progress.style.width = `${Math.min(100, (elapsed / SESSION_MS) * 100)}%`;
-  if (elapsed >= SESSION_MS) { finishSession(true); return; }
+  const totalSec = Math.floor(elapsed / 1000);
+  els.countdownNum.textContent =
+    `${String(Math.floor(totalSec / 60)).padStart(2, '0')}:${String(totalSec % 60).padStart(2, '0')}`;
 
   if (mode === 'demo') {
     demoPhase += 1;
@@ -581,7 +591,7 @@ async function startLive() {
   setStatus('بنطلب إذن الكاميرا والمايك…');
   try {
     stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
+      video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } },
       audio: { echoCancellation: true, noiseSuppression: true },
     });
   } catch {
@@ -590,29 +600,22 @@ async function startLive() {
   }
   els.video.srcObject = stream;
   els.video.hidden = false;
+  els.video.classList.toggle('no-mirror', screenMode());
   await els.video.play().catch(() => {});
 
   audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   recordedRate = audioCtx.sampleRate;
   recordedChunks = [];
-  const source = audioCtx.createMediaStreamSource(stream);
-  analyser = audioCtx.createAnalyser();
-  analyser.fftSize = 2048;
-  source.connect(analyser);
-  // Capture raw samples locally for the emotion model (never uploaded).
-  recorderNode = audioCtx.createScriptProcessor(4096, 1, 1);
-  recorderNode.onaudioprocess = (e) => {
-    if (running && mode === 'live') {
-      recordedChunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
-    }
-  };
-  source.connect(recorderNode);
-  recorderNode.connect(audioCtx.destination);
+  attachAudio(stream);
 
-  els.tag.textContent = 'قياس حقيقي — موديل وجه + قياس صوتي';
+  els.tag.textContent = screenMode()
+    ? 'وضع تحليل الشاشة — أسلوب تقديم، مش حكم على صدق'
+    : 'قياس حقيقي — موديل وجه + قياس صوتي';
   els.tag.classList.remove('demo');
   blendPanelMessage('موديل الوجه بيتحمّل… (حوالي 4 ميجا، مرة واحدة)');
-  setStatus('<strong>الجلسة بدأت.</strong> اتكلم عادي وبص للكاميرا. موديل الوجه بيتحمّل في الخلفية.');
+  setStatus(screenMode()
+    ? '<strong>وضع تحليل الشاشة بدأ.</strong> وجّه الكاميرا الخلفية لوش المذيع وقرّب الموبايل من الشاشة على قد ما تقدر، واضغط إيقاف لما تخلص. بنحلّل أسلوب التقديم والتوتر والوقفات للتعلم، مش صدق المذيع.'
+    : '<strong>الجلسة بدأت.</strong> اتكلم عادي وبص للكاميرا، واضغط إيقاف لما تخلص. موديل الوجه بيتحمّل في الخلفية.');
   beginSession('live');
 
   loadFaceModel().then((model) => {
@@ -638,12 +641,95 @@ function startDemo() {
 
 els.btnLive.addEventListener('click', startLive);
 els.btnDemo.addEventListener('click', startDemo);
-els.btnStop.addEventListener('click', () => finishSession(false));
+els.btnStop.addEventListener('click', () => finishSession(true));
 els.btnAgain.addEventListener('click', () => {
   els.result.hidden = true;
   window.scrollTo({ top: 0, behavior: 'smooth' });
   setStatus('جاهز لجلسة جديدة. اختار طريقة البدء.');
 });
+
+// ---------- camera switching (mirror / screen-analysis) ----------
+function attachAudio(mediaStream) {
+  if (audioSource) { try { audioSource.disconnect(); } catch { /* noop */ } }
+  audioSource = audioCtx.createMediaStreamSource(mediaStream);
+  analyser = audioCtx.createAnalyser();
+  analyser.fftSize = 2048;
+  audioSource.connect(analyser);
+  // Capture raw samples locally for the emotion model (never uploaded).
+  if (!recorderNode) {
+    recorderNode = audioCtx.createScriptProcessor(4096, 1, 1);
+    recorderNode.onaudioprocess = (e) => {
+      if (running && mode === 'live') {
+        recordedChunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+      }
+    };
+    recorderNode.connect(audioCtx.destination);
+  }
+  audioSource.connect(recorderNode);
+}
+
+function updateCameraButton() {
+  els.btnCamera.textContent = screenMode()
+    ? 'الكاميرا الأمامية — وضع المراية'
+    : 'الكاميرا الخلفية — وضع تحليل الشاشة';
+  els.btnZoom.hidden = !screenMode();
+}
+
+async function switchCamera() {
+  facing = screenMode() ? 'user' : 'environment';
+  zoomLevel = 1;
+  els.btnZoom.textContent = 'تقريب الكاميرا ×2';
+  updateCameraButton();
+  if (!running || mode !== 'live') {
+    setStatus(screenMode()
+      ? '<strong>وضع تحليل الشاشة.</strong> اضغط «ابدأ بالكاميرا والمايك» ووجّه الموبايل لوش المذيع على التليفزيون، وقرّبه من الشاشة. بنحلّل أسلوب التقديم والتوتر والوقفات للتعلم، مش صدق المذيع — النتيجة دايمًا غير حاسم.'
+      : 'وضع المراية بالكاميرا الأمامية. اضغط «ابدأ بالكاميرا والمايك» واتكلم براحتك، ووقّف الجلسة بنفسك لما تخلص.');
+    return;
+  }
+  // Swap the stream mid-session, keeping the session and recording alive.
+  try {
+    const next = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: { echoCancellation: true, noiseSuppression: true },
+    });
+    if (stream) stream.getTracks().forEach((t) => t.stop());
+    stream = next;
+    els.video.srcObject = stream;
+    els.video.classList.toggle('no-mirror', screenMode());
+    await els.video.play().catch(() => {});
+    attachAudio(stream);
+    els.tag.textContent = screenMode()
+      ? 'وضع تحليل الشاشة — أسلوب تقديم، مش حكم على صدق'
+      : 'قياس حقيقي — موديل وجه + قياس صوتي';
+    setStatus(screenMode()
+      ? '<strong>اتبدلت للكاميرا الخلفية.</strong> وجّهها لوش المذيع وقرّب من الشاشة.'
+      : '<strong>اتبدلت للكاميرا الأمامية.</strong> الجلسة مكملة زي ما هي.');
+  } catch {
+    setStatus('ما قدرناش نبدّل الكاميرا. الجلسة مكملة بالكاميرا الحالية.');
+  }
+}
+
+async function cycleZoom() {
+  const track = stream && stream.getVideoTracks()[0];
+  const caps = track && track.getCapabilities ? track.getCapabilities() : null;
+  if (!caps || !caps.zoom) {
+    setStatus('المتصفح أو الكاميرا دي مش بيدعموا التقريب الرقمي هنا — قرّب الموبايل بنفسك من الشاشة وخلي وش المذيع مالي الكادر.');
+    return;
+  }
+  const max = Math.min(3, caps.zoom.max || 1);
+  zoomLevel = zoomLevel >= max ? 1 : Math.min(max, zoomLevel + 1);
+  try {
+    await track.applyConstraints({ advanced: [{ zoom: zoomLevel }] });
+    els.btnZoom.textContent = zoomLevel >= max ? 'إلغاء التقريب' : `تقريب الكاميرا ×${zoomLevel + 1}`;
+    setStatus(`التقريب دلوقتي ×${zoomLevel}.`);
+  } catch {
+    setStatus('التقريب ما اشتغلش على الجهاز ده — قرّب الموبايل بنفسك من الشاشة.');
+  }
+}
+
+els.btnCamera.addEventListener('click', switchCamera);
+els.btnZoom.addEventListener('click', cycleZoom);
+updateCameraButton();
 
 // Idle wave so the stage does not look dead.
 drawWave(new Float32Array(512).map((_, i) => Math.sin(i / 22) * 0.05));

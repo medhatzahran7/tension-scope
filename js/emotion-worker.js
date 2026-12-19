@@ -44,11 +44,33 @@ self.onmessage = async (event) => {
     } else if (msg.type === 'classify') {
       const c = await load();
       // msg.audio: Float32Array, 16 kHz mono, values in [-1, 1].
-      const output = await c(msg.audio, { top_k: 6 });
-      const results = (Array.isArray(output) ? output : [output])
-        .map((r) => ({ label: r.label, score: r.score }))
+      // Long open-ended sessions are analysed in 10-second windows spread
+      // evenly over the recording (at most 12 windows = bounded work on a
+      // phone) and the probability distributions are averaged.
+      const WINDOW = 16000 * 10;
+      const MAX_WINDOWS = 12;
+      const audio = msg.audio;
+      const starts = [];
+      if (audio.length <= WINDOW) {
+        starts.push(0);
+      } else {
+        const count = Math.min(MAX_WINDOWS, Math.ceil(audio.length / WINDOW));
+        for (let i = 0; i < count; i++) {
+          starts.push(Math.floor((i * (audio.length - WINDOW)) / Math.max(1, count - 1)));
+        }
+      }
+      const totals = new Map();
+      for (const start of starts) {
+        const slice = audio.subarray(start, Math.min(audio.length, start + WINDOW));
+        const output = await c(slice, { top_k: 6 });
+        for (const r of (Array.isArray(output) ? output : [output])) {
+          totals.set(r.label, (totals.get(r.label) || 0) + r.score / starts.length);
+        }
+      }
+      const results = [...totals.entries()]
+        .map(([label, score]) => ({ label, score }))
         .sort((a, b) => b.score - a.score);
-      self.postMessage({ type: 'result', results });
+      self.postMessage({ type: 'result', results, windows: starts.length });
     }
   } catch (err) {
     self.postMessage({ type: 'error', message: String(err && err.message ? err.message : err) });

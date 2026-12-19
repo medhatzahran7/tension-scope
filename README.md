@@ -1,7 +1,7 @@
 # مقياس التوتر — TensionScope
 
 **مراية ذكية للتمرين الذاتي: شوف نفسك وانت بتتكلم.**
-اتكلم 15 ثانية كأنك في مقابلة شغل أو بتعرض فكرة أو بتسجّل محتوى، وموديلات
+اتكلم براحتك من غير حد زمني (الجلسة مفتوحة وانت اللي بتوقفها)، كأنك في مقابلة شغل أو بتعرض فكرة أو بتسجّل محتوى، وموديلات
 ذكاء اصطناعي حقيقية شغالة جوه متصفحك هتوريك نبرة صوتك ووقفاتك وتعبيرات وشك،
 وتديك ملاحظات تدريبية على أدائك انت: فين صوتك علي، وفين وقفت، ووشك كان
 مشدود امتى. والحكم في الآخر دايمًا: **غير حاسم — التوتر مش كذب.**
@@ -48,6 +48,22 @@ faceTension = 100 × (
   احتمالات 6 مشاعر كاملًا: غضب، اشمئزاز، خوف، سعادة، محايد، حزن.
 - **حدوده بصراحة:** متدرب غالبًا على كلام تمثيلي إنجليزي، فنتائجه على العربي
   إشارة تقريبية مش حكم على مشاعر حد، وبالتأكيد مش كشف كذب.
+- **ليه مش موديل عربي جاهز؟** اختبرنا فعليًا الموديلات العربية المتاحة على
+  Hugging Face (`ahmmedasaad2772/wav2vec2-base-arabic_speech_emotion_recognition`
+  و`Sober-Migo/EYASE_5e5b8`) على سرد مصري حقيقي ومقاطع مولّدة بمشاعر مختلفة:
+  الأول قرأ السرد المحايد خوف/حزن بثقة 0.53–0.94 و«محايد» حوالي 1٪، والتاني
+  قرأه غضب في أغلب المقاطع. الموديل الحالي كان الأقرب (سعادة أولًا في 4 من 5
+  مقاطع سرد حماسي)، ففضل هو مع التنبيه الصادق لحد ما يتوفر موديل عربي
+  متدرب ومقيّم بجد.
+- الجلسات الطويلة بتتحلل على نوافذ صوتية 10 ثواني موزعة على التسجيل
+  (بحد أقصى 12 نافذة) وبيتاخد متوسط التوزيعات.
+
+### وضع تحليل الشاشة (الكاميرا الخلفية)
+زر «الكاميرا الخلفية — وضع تحليل الشاشة» بيبدّل الكاميرا عشان توجّه موبايلك
+لمذيع على التليفزيون وتتابع أسلوب تقديمه: نبرته ووقفاته وتوتره، بهدف التعلم
+منه. ده تحليل أسلوب تقديم، مش حكم على صدق المذيع، والنتيجة دايمًا:
+**غير حاسم — التوتر مش كذب.** فيه زر تقريب رقمي لو الكاميرا والمتصفح
+بيدعموه، وإلا قرّب الموبايل بنفسك من الشاشة.
 
 ### 3. قياسات صوتية مساعدة (DSP — مش موديل)
 حدة الصوت (pitch بالارتباط الذاتي autocorrelation)، الوقفات، ومستوى الصوت
@@ -110,7 +126,7 @@ Transformers.js (Apache-2.0)، وموديل wav2vec2 للمشاعر (Apache-2.0)
 # TensionScope (English)
 
 **A smart mirror for self-training: see yourself while you speak.**
-Talk for 15 seconds as if in a job interview, a pitch, or recording content;
+Talk as long as you like (open-ended session, you press stop) as if in a job interview, a pitch, or recording content;
 real ML models running locally in your browser show your voice pitch, pauses,
 and facial expressions, and give you coaching notes on your own performance —
 where your voice rose, where you paused, when your face tensed. The verdict
@@ -173,6 +189,17 @@ node tests/metrics.test.mjs   # measurement-logic tests
 
 Push to a public repo, then Settings → Pages → deploy from `main`, root
 folder. HTTPS makes camera/mic/models work directly.
+
+## Experimental — help us build an Egyptian voice-emotion model
+
+This is an experimental open project. The current voice model was not trained
+on Egyptian Arabic, and ready Arabic models we tested performed worse on real
+Egyptian speech. We are building our own consented Egyptian dataset instead.
+
+- Record your voice (50 Egyptian sentences, on your device only):
+  https://medhatzahran7.github.io/tension-scope/record.html
+- Developers: issues and pull requests are welcome. See
+  [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

@@ -27,7 +27,7 @@
 <main>
   <section class="hero">
     <h1>شوف نفسك وانت بتتكلم</h1>
-    <p class="hero-lead">مراية ذكية للتمرين الذاتي: اتكلم 15 ثانية كأنك في مقابلة شغل أو بتعرض فكرة أو بتسجّل محتوى، وموديلات ذكاء اصطناعي حقيقية هتوريك نبرة صوتك ووقفاتك وتعبيرات وشك لحظة بلحظة — عشان تدرّب أداءك انت، مش عشان تحكم على حد.</p>
+    <p class="hero-lead">مراية ذكية للتمرين الذاتي: اتكلم براحتك من غير حد زمني، كأنك في مقابلة شغل أو بتعرض فكرة أو بتسجّل محتوى، ووقّف الجلسة بنفسك لما تخلص، وموديلات ذكاء اصطناعي حقيقية هتوريك نبرة صوتك ووقفاتك وتعبيرات وشك لحظة بلحظة — عشان تدرّب أداءك انت، مش عشان تحكم على حد.</p>
     <p class="privacy-note">
       <strong>خصوصيتك محفوظة:</strong> الكاميرا والمايك بيشتغلوا بإذنك بس، وكل الحسابات بتحصل جوه متصفحك.
       مفيش صوت ولا صورة بيترفعوا أو يتخزنوا أو يتبعتوا لأي جهة.
@@ -44,21 +44,22 @@
       </div>
       <span class="stage-tag" id="stageTag" hidden></span>
       <div class="countdown" id="countdown" hidden>
-        <span id="countdownNum">15</span>
-        <span class="countdown-label">ثانية</span>
+        <span id="countdownNum" dir="ltr">00:00</span>
+        <span class="countdown-label">وقت الجلسة</span>
       </div>
     </div>
     <canvas id="waveCanvas" class="wave" aria-label="موجة الصوت الحية"></canvas>
     <p class="status-line" id="statusLine" role="status">جاهز. اختار طريقة البدء تحت.</p>
-    <div class="progress" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
   </section>
 
   <section class="controls" aria-label="أزرار التحكم">
     <button type="button" class="btn btn-primary" id="btnLive">ابدأ بالكاميرا والمايك</button>
     <button type="button" class="btn btn-ghost" id="btnDemo">وضع تجريبي بدون كاميرا</button>
-    <button type="button" class="btn btn-danger" id="btnStop" hidden>إيقاف</button>
+    <button type="button" class="btn btn-ghost" id="btnCamera">الكاميرا الخلفية — وضع تحليل الشاشة</button>
+    <button type="button" class="btn btn-ghost" id="btnZoom" hidden>تقريب الكاميرا ×2</button>
+    <button type="button" class="btn btn-danger" id="btnStop" hidden>إيقاف الجلسة وعرض النتيجة</button>
   </section>
-  <p class="controls-note">جلسة التمرين: اتكلم 15 ثانية كأنك في مقابلة أو عرض أو بتقدّم منتج لعميل. عرّف بنفسك، أو اشرح فكرتك، وبعدها شوف ملاحظاتك التدريبية: فين صوتك علي، وفين وقفت، ووشك كان مشدود امتى.</p>
+  <p class="controls-note">جلسة التمرين مفتوحة من غير حد زمني: اتكلم كأنك في مقابلة أو عرض أو بتقدّم منتج لعميل، واضغط «إيقاف الجلسة وعرض النتيجة» لما تخلص. وبوضع تحليل الشاشة (الكاميرا الخلفية) تقدر توجّه موبايلك لمذيع على التليفزيون وتتابع أسلوب تقديمه — نبرته ووقفاته وتوتره — عشان تتعلم منه، مش عشان تحكم على صدقه. قرّب الموبايل من الشاشة وخلي وش المذيع مالي الكادر على قد ما تقدر.</p>
 
   <section class="model-panel" aria-label="موديل الوجه الحقيقي">
     <div class="model-head">
@@ -111,8 +112,8 @@
       <h2>موديل مشاعر الصوت الحقيقي <span class="model-name" dir="ltr">wav2vec2 Speech Emotion</span></h2>
       <span class="badge badge-model">موديل ML فعلي</span>
     </div>
-    <p class="model-desc">موديل تصنيف صوت بيشتغل في متصفحك عبر Transformers.js وبيطلع احتمالات 6 مشاعر: غضب، اشمئزاز، خوف، سعادة، محايد، حزن. بعد جلسة القياس، بنبعتله تسجيل صوتك من الجلسة (16kHz) وهو يرد بالتوزيع الكامل.</p>
-    <p class="model-warn"><strong>تنبيه صادق:</strong> الموديل متدرب غالبًا على كلام تمثيلي إنجليزي، فنتائجه على العربي إشارة تقريبية مش حكم على مشاعرك، وبالتأكيد مش كاشف كذب. صوتك ما بيطلعش من جهازك؛ الموديل هو اللي بيتنزّل لجهازك.</p>
+    <p class="model-desc">موديل تصنيف صوت بيشتغل في متصفحك عبر Transformers.js وبيطلع احتمالات 6 مشاعر: غضب، اشمئزاز، خوف، سعادة، محايد، حزن. بعد جلسة القياس، بنبعتله تسجيل صوتك من الجلسة (16kHz) وهو يرد بالتوزيع الكامل. لو الجلسة طويلة، التحليل بيتم على نوافذ صوتية موزعة على التسجيل وبيتاخد متوسطها، عشان ما يتقلش على الموبايل.</p>
+    <p class="model-warn"><strong>تنبيه صادق:</strong> الموديل متدرب غالبًا على كلام تمثيلي إنجليزي، فنتائجه على العربي إشارة تقريبية مش حكم على مشاعرك. جرّبنا موديلات عربية جاهزة على سرد مصري حقيقي ولقيناها أسوأ منه بكتير، فسيبناه هو مع التنبيه ده، وبالتأكيد مش كاشف كذب. صوتك ما بيطلعش من جهازك؛ الموديل هو اللي بيتنزّل لجهازك.</p>
     <div class="emotion-actions">
       <button type="button" class="btn btn-primary" id="btnVoiceModel">فعّل موديل الصوت (تنزيل حوالي 95MB مرة واحدة)</button>
       <p class="emotion-status" id="emotionStatus" role="status">الموديل مش مفعّل. التنزيل بيحصل مرة واحدة وبيتخزّن في متصفحك.</p>
@@ -156,6 +157,7 @@
 <footer>
   <p>مقياس التوتر — مراية ذكية للتمرين الذاتي، مشروع مفتوح المصدر. شوف نفسك وانت بتتكلم، ودرّب أداءك. الحكم دايمًا: غير حاسم.</p>
   <p>صاحب الفكرة: <strong>مدحت زهران</strong> · جميع الحقوق محفوظة © 2026 مدحت زهران</p>
+  <p>نسخة تجريبية مفتوحة للتطوير — <a href="record.html">سجّل صوتك وساعدنا ندرب موديل مشاعر مصري</a> · <a href="https://github.com/medhatzahran7/tension-scope">طوّر معانا على GitHub</a></p>
   <p dir="ltr">TensionScope · MIT License · All processing happens locally in your browser.</p>
 </footer>
 

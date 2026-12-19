@@ -115,6 +115,7 @@ main { max-width: 1060px; margin: 0 auto; padding: 6px 18px 40px; }
   object-fit: cover;
 }
 .stage video { transform: scaleX(-1); }
+.stage video.no-mirror { transform: none; }
 
 .stage-placeholder {
   position: absolute; inset: 0;
@@ -166,13 +167,6 @@ main { max-width: 1060px; margin: 0 auto; padding: 6px 18px 40px; }
 .status-line { color: var(--muted); margin: 12px 2px 8px; min-height: 1.75em; }
 .status-line strong { color: var(--cyan); }
 
-.progress { height: 8px; border-radius: 999px; background: #0a1024; overflow: hidden; }
-.progress-fill {
-  height: 100%; width: 0%;
-  background: linear-gradient(90deg, var(--violet), var(--cyan));
-  border-radius: 999px;
-  transition: width 0.2s linear;
-}
 
 .controls {
   display: flex; flex-wrap: wrap; gap: 12px;
@@ -286,7 +280,7 @@ footer p { margin: 4px 0; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .btn, .meter-fill, .progress-fill { transition: none; }
+  .btn, .meter-fill { transition: none; }
 }
 
 .model-panel {
